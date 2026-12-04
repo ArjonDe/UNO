@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b1f">
+  <meta name="description" content="Stadtbaron Lüdenscheid – ein 3D-Multiplayer-Kartenspiel für 2 bis 6 Spieler, direkt im Browser per WebRTC.">
+  <title>Stadtbaron Lüdenscheid – 3D Multiplayer-Kartenspiel</title>
+  <!-- Favicon als Inline-SVG (keine externe Bilddatei nötig) -->
+  <link rel="icon" href="data:image/png;base64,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">
+  <link rel="stylesheet" href="style.css">
+  <!-- PeerJS (WebRTC) über CDN – einzige externe Abhängigkeit -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+
+  <!-- ============================ 1. SETUP ============================ -->
+  <section id="screen-setup" class="screen active" aria-label="Spieler-Setup">
+    <div class="panel glass panel-enter">
+      <h1 class="logo" aria-label="Stadtbaron Lüdenscheid">
+        <span class="logo-crest crest" aria-hidden="true"></span>
+        <span class="logo-words">
+          <span class="logo-text">Stadtbaron</span>
+          <span class="logo-sub">Lüdenscheid</span>
+        </span>
+      </h1>
+      <p class="tagline">Das 3D-Farbkartenspiel für 2–6 Spieler · direkt im Browser</p>
+
+      <div id="invite-banner" class="invite-banner hidden">
+        Du wurdest in die Lobby <strong id="invite-code"></strong> eingeladen. Gib deinen Namen ein und tritt bei!
+      </div>
+
+      <label class="field">
+        <span class="field-label">Dein Name <em>*</em></span>
+        <input id="name-input" type="text" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="z. B. Alex" required>
+      </label>
+
+      <div class="field">
+        <span class="field-label">Dein Bild für diese Runde</span>
+        <div id="avatar-grid" class="avatar-grid" role="radiogroup" aria-label="Avatar wählen"></div>
+        <div class="upload-row">
+          <label for="avatar-upload" class="btn btn-ghost btn-small">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Eigenes Bild hochladen
+          </label>
+          <input id="avatar-upload" type="file" accept="image/*" hidden>
+          <span class="upload-hint">wird lokal auf 128×128 px verkleinert</span>
+        </div>
+      </div>
+
+      <div class="setup-actions">
+        <button id="btn-create" class="btn btn-primary btn-wide" type="button">Lobby erstellen</button>
+        <div class="divider"><span>oder</span></div>
+        <div class="join-row">
+          <input id="lobby-input" type="text" maxlength="6" autocomplete="off" spellcheck="false" placeholder="LOBBY-ID" aria-label="Lobby-ID">
+          <button id="btn-join" class="btn" type="button">Beitreten</button>
+        </div>
+      </div>
+
+      <p id="setup-status" class="setup-status" aria-live="polite"></p>
+
+      <p class="privacy-note">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        Name, Bild und Spielstand existieren nur im Arbeitsspeicher dieser Sitzung – nichts wird gespeichert. Schließen oder Neuladen löscht alles.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============================ 2. WARTERAUM ============================ -->
+  <section id="screen-lobby" class="screen" aria-label="Warteraum">
+    <div class="panel glass panel-enter lobby-panel">
+      <h2 class="panel-title">Warteraum</h2>
+
+      <div class="lobby-code-box">
+        <span class="field-label">Lobby-ID</span>
+        <div id="lobby-code" class="lobby-code"></div>
+        <button id="btn-copy-code" class="btn btn-ghost btn-small" type="button">ID kopieren</button>
+      </div>
+
+      <div class="invite-box">
+        <span class="field-label">Einladungslink</span>
+        <div class="invite-row">
+          <input id="invite-link" type="text" readonly aria-label="Einladungslink">
+          <button id="btn-copy-link" class="btn btn-primary btn-small" type="button">Link kopieren</button>
+          <button id="btn-share-link" class="btn btn-ghost btn-small hidden" type="button">Teilen</button>
+        </div>
+      </div>
+
+      <ul id="lobby-players" class="lobby-players" aria-live="polite"></ul>
+      <p id="lobby-hint" class="lobby-hint"></p>
+
+      <div class="lobby-actions">
+        <button id="btn-start" class="btn btn-primary btn-wide hidden" type="button">Spiel starten</button>
+        <button id="btn-leave-lobby" class="btn btn-ghost" type="button">Verlassen</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ 3. SPIELTISCH ============================ -->
+  <section id="screen-game" class="screen" aria-label="Spieltisch">
+    <header class="topbar glass">
+      <div class="tb-left">
+        <span class="tb-brand"><span class="tb-crest crest" aria-hidden="true"></span><span class="mini-logo">STADTBARON</span></span>
+        <span class="tb-chip">Lobby <b id="tb-code"></b></span>
+        <span class="tb-chip tb-round" id="tb-round"></span>
+      </div>
+      <div class="tb-status" id="tb-status" aria-live="polite"></div>
+      <div class="tb-right">
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Ton aus">
+          <svg class="ico-on" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <svg class="ico-off" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <button id="btn-leave" class="icon-btn" type="button" aria-label="Spiel verlassen">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="table-area" class="table-area">
+      <div class="table-scene">
+        <div class="table" id="table">
+          <div class="table-rim"></div>
+          <div class="table-felt"><div class="felt-logo">Stadtbaron Lüdenscheid</div></div>
+
+          <!-- Animierte Richtungsanzeige -->
+          <div class="direction-ring" id="direction-ring" aria-hidden="true">
+            <svg viewBox="0 0 200 200">
+              <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="5" stroke-dasharray="46 22" stroke-linecap="round"/>
+              <g class="arrows">
+                <path d="M90 3 L112 12 L90 21 Z" fill="rgba(255,255,255,.55)"/>
+                <path d="M90 3 L112 12 L90 21 Z" fill="rgba(255,255,255,.55)" transform="rotate(120 100 100)"/>
+                <path d="M90 3 L112 12 L90 21 Z" fill="rgba(255,255,255,.55)" transform="rotate(240 100 100)"/>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Stapel in der Tischmitte -->
+          <div class="piles">
+            <div class="pile-wrap">
+              <div id="draw-pile" class="pile draw-pile" role="button" tabindex="0" aria-label="Karte vom Stapel ziehen"></div>
+              <div class="pile-label">Stapel · <span id="draw-count">0</span></div>
+            </div>
+            <div class="pile-wrap">
+              <div id="discard-pile" class="pile discard-pile">
+                <div class="color-ring"></div>
+                <div id="discard-stack" class="discard-stack"></div>
+              </div>
+              <div class="pile-label"><span id="color-dot" class="color-dot"></span><span id="color-label"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Mitspieler-Sitze (flache Ebene über dem 3D-Tisch für gute Lesbarkeit) -->
+      <div id="seats" class="seats"></div>
+    </div>
+
+    <div class="action-bar">
+      <div class="me-panel" id="me-panel">
+        <div class="avatar-wrap" id="me-wrap"><img id="me-avatar" alt=""></div>
+        <div class="me-info">
+          <div class="me-name"><span id="me-name"></span> <span id="me-score" class="me-score"></span></div>
+          <div id="turn-hint" class="turn-hint"></div>
+        </div>
+      </div>
+      <div class="action-buttons">
+        <button id="btn-draw" class="btn" type="button">Karte ziehen</button>
+        <button id="btn-pass" class="btn btn-ghost hidden" type="button">Behalten &amp; weiter</button>
+        <button id="btn-uno" class="btn btn-call" type="button">LETZTE!</button>
+      </div>
+    </div>
+
+    <div id="hand" class="hand" aria-label="Deine Handkarten"></div>
+  </section>
+
+  <!-- ============================ MODALS ============================ -->
+  <div id="modal-color" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="color-title">
+    <div class="modal-card glass">
+      <h3 id="color-title">Wähle eine Farbe</h3>
+      <div class="color-choices">
+        <button class="color-btn c-red" data-color="red" type="button">Rot</button>
+        <button class="color-btn c-yellow" data-color="yellow" type="button">Gelb</button>
+        <button class="color-btn c-green" data-color="green" type="button">Grün</button>
+        <button class="color-btn c-blue" data-color="blue" type="button">Blau</button>
+      </div>
+      <button id="color-cancel" class="btn btn-ghost" type="button">Abbrechen</button>
+    </div>
+  </div>
+
+  <div id="modal-result" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card glass result-card">
+      <div id="result-head" class="result-head"></div>
+      <table class="result-table">
+        <thead><tr><th></th><th>Spieler</th><th>Karten</th><th>Punkte</th><th>Gesamt</th></tr></thead>
+        <tbody id="result-body"></tbody>
+      </table>
+      <div id="result-actions" class="result-actions"></div>
+    </div>
+  </div>
+
+  <div id="modal-info" class="modal hidden" role="alertdialog" aria-modal="true">
+    <div class="modal-card glass">
+      <h3 id="info-title"></h3>
+      <p id="info-text"></p>
+      <button id="info-ok" class="btn btn-primary" type="button">OK</button>
+    </div>
+  </div>
+
+  <div id="turn-banner" class="turn-banner" aria-hidden="true">Du bist dran!</div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <!-- Unsichtbarer YouTube-Player für das Easter Egg (1×1 px, ohne Klicks) -->
+  <div id="yt-holder" class="yt-hidden" aria-hidden="true"><div id="yt-player"></div></div>
+
+  <script src="network.js"></script>
+  <script src="game.js"></script>
+  <!-- Offizielle YouTube IFrame Player API. Wird sie (z. B. durch einen Adblocker) blockiert,
+       greift in game.js automatisch ein Web-Audio-Ersatzsound. -->
+  <script src="https://www.youtube.com/iframe_api" onerror="window.__ytBlocked = true"></script>
+</body>
+</html>
