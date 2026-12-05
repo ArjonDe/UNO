@@ -34,19 +34,34 @@ Bilder, Icons und Sounds werden per Inline-SVG, CSS und Web Audio API erzeugt. D
 ### Regeln
 
 - Das Deck hat 108 Karten: 4 Farben mit 0–9, Aussetzen, Richtungswechsel und +2, dazu je 4× Farbwahl und +4-Farbwahl.
-- Jeder Spieler bekommt 7 Karten. Die Startkarte ist immer eine Zahlenkarte.
+- Jeder Spieler bekommt 7 Karten (per Hausregel 5 oder 10). Die Startkarte ist immer eine Zahlenkarte.
 - Gelegt werden darf eine Karte mit **gleicher Farbe oder gleichem Symbol**. Schwarze Karten passen immer.
-- **+4** darf nur gelegt werden, wenn man keine Karte der aktuellen Farbe hat. Der Host prüft das.
+- **+4** darf nur gelegt werden, wenn man keine Karte der aktuellen Farbe hat (außer mit der Hausregel „+4 jederzeit“). Der Host prüft das.
 - Wer nicht legen kann oder will, zieht eine Karte. Passt sie, darf man sie sofort spielen oder mit „Behalten & weiter“ behalten.
 - **Richtungswechsel** wirkt bei 2 Spielern wie Aussetzen.
-- **„LETZTE!“:** Wer nur noch 1 Karte hat, muss den Button drücken. Das geht auch schon bei 2 Karten, bevor man die vorletzte legt. Wer es vergisst, kann von Mitspielern mit „Erwischt!“ markiert werden und zieht dann 2 Strafkarten. Diese Chance besteht, bis der nächste Spieler zieht oder legt.
+- **„LETZTE!“:** Wer nur noch 1 Karte hat, muss den Button drücken. Er ist nur aktiv, wenn man genau 1 Karte auf der Hand hat. Wer es vergisst, kann von Mitspielern mit „Erwischt!“ markiert werden und zieht dann 2 Strafkarten. Diese Chance besteht, bis der nächste Spieler zieht oder legt.
 - Ist der Nachziehstapel leer, wird der Ablagestapel automatisch neu gemischt.
 - Wer zuerst keine Karten mehr hat, gewinnt die Runde und bekommt die Punkte aller übrigen Handkarten: Zahlen nach Wert, Aktionskarten 20, schwarze Karten 50.
 
+### Hausregeln
+
+Der Host stellt sie im Warteraum ein. Alle anderen sehen die Auswahl live. Sie gelten ab dem nächsten Spielstart.
+
+| Hausregel | Wirkung |
+|---|---|
+| **+2 stapeln** | Auf eine +2 darf der Nächste eine +2 legen. Die Strafe addiert sich (2 → 4 → 6 …) und wandert weiter, bis jemand nicht mehr nachlegen kann oder will. Der zieht dann alles. |
+| **+4 stapeln** | Eine +4 darf auf eine +2 oder +4 gelegt werden. Danach geht es nur noch mit +4 weiter. |
+| **Ziehen, bis es passt** | Wer zieht, zieht so lange, bis eine spielbare Karte kommt. |
+| **+4 jederzeit** | +4 darf auch gelegt werden, wenn man die aktuelle Farbe noch hat. |
+| **Startkarten** | 5, 7 oder 10 Karten pro Spieler. |
+
+Liegt eine Strafe auf dem Stapel, zeigt ein roter Zähler am Ablagestapel die Summe, z. B. „+6“. Der Zieh-Button heißt dann „+6 ziehen“.
+
 ### Extras
 
+- **Mischen & Austeilen:** Zu Beginn jeder Runde mischt der Dealer in der Tischmitte wie im Casino: abheben, zweimal riffeln, Brücke. Danach wirft er jedem Spieler reihum verdeckt seine Karten zu. Jeder sieht das aus seiner eigenen Sicht: Die eigenen Karten landen unten in der Hand und drehen sich um, die der anderen fliegen zu ihren Plätzen. Zum Schluss wird die Startkarte aufgedeckt. Während des Austeilens sind keine Züge möglich.
+- **Echte Würfe:** Gespielte Karten werden im Bogen und mit Drall in den Pott geworfen. Sie kippen in die Tischebene, setzen auf und rutschen kurz nach. Karten von Mitspielern drehen sich dabei in der Luft um.
 - **Finisher:** Wer seine letzte Karte legt, klatscht sie mit einer 3D-Animation auf den Tisch. Der Tisch bebt, eine Schockwelle in der Kartenfarbe breitet sich aus, und ein Klatsch-Sound ertönt. Danach erscheint die Siegeranzeige.
-- **Easter Egg:** Wird jemand beim Vergessen von „LETZTE!“ erwischt, läuft bei allen Spielern der Clip „Ah Shit, Here We Go Again“ über einen unsichtbaren YouTube-Player (offizielle IFrame Player API). Blockiert ein Adblocker YouTube oder lässt der Browser keine Wiedergabe zu, ertönt stattdessen ein eingebauter Ersatzsound. Der Lautsprecher-Button schaltet beides ab.
 
 ### Host und Verbindungsabbrüche
 
@@ -60,7 +75,6 @@ Bilder, Icons und Sounds werden per Inline-SVG, CSS und Web Audio API erzeugt. D
 - Es wird **nichts gespeichert**: kein `localStorage`, kein `sessionStorage`, keine Cookies, keine Datenbank.
 - Name, Bild und Spielstand liegen nur im Arbeitsspeicher des Tabs. Schließen oder Neuladen löscht alles.
 - Der öffentliche PeerJS-Server (`0.peerjs.com`) vermittelt nur den Verbindungsaufbau. Die Spieldaten laufen danach direkt zwischen den Browsern.
-- Für das Easter Egg lädt die Seite den YouTube-Player. Dabei gelten die Datenschutzregeln von YouTube/Google.
 
 ## Hinweise und Fehlerbehebung
 

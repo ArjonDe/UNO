@@ -54,10 +54,24 @@ const Net = (() => {
     hostConn: null,       // nur Client: Verbindung zum Host
     lastHostMsg: 0,
     inGame: false,
+    rules: {},            // Hausregeln der Lobby (vom Host festgelegt, an alle verteilt)
     heartbeat: null,
     handlers: {},
     closing: false
   };
+
+  /** Hausregeln: nur einfache Schlüssel mit Wahrheits- oder Zahlenwerten durchlassen. */
+  function sanitizeRulesObject(r) {
+    const out = {};
+    if (!r || typeof r !== 'object') return out;
+    Object.keys(r).slice(0, 12).forEach(k => {
+      if (!/^[a-zA-Z0-9]{1,20}$/.test(k)) return;
+      const v = r[k];
+      if (typeof v === 'boolean') out[k] = v;
+      else if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
+    });
+    return out;
+  }
 
   /* ------------------------------------------------------------------
      Hilfsfunktionen
@@ -145,7 +159,7 @@ const Net = (() => {
   }
 
   function lobbyInfo() {
-    return { lobbyId: S.lobbyId, isHost: S.isHost, inGame: S.inGame, myId: S.myId };
+    return { lobbyId: S.lobbyId, isHost: S.isHost, inGame: S.inGame, myId: S.myId, rules: { ...S.rules } };
   }
 
   function emitLobby() {
@@ -287,7 +301,7 @@ const Net = (() => {
 
   function broadcastLobby() {
     if (!S.isHost) return;
-    const msg = { t: 'lobby', players: S.players, inGame: S.inGame, lobbyId: S.lobbyId };
+    const msg = { t: 'lobby', players: S.players, inGame: S.inGame, lobbyId: S.lobbyId, rules: S.rules };
     for (const entry of S.conns.values()) {
       if (entry.joined) safeSend(entry.conn, msg);
     }
@@ -297,6 +311,14 @@ const Net = (() => {
   function setInGame(value) {
     if (!S.isHost) return;
     S.inGame = !!value;
+    broadcastLobby();
+    emitLobby();
+  }
+
+  /** Host: Hausregeln festlegen und an alle Spieler im Warteraum verteilen. */
+  function setRules(rules) {
+    if (!S.isHost) return;
+    S.rules = sanitizeRulesObject(rules);
     broadcastLobby();
     emitLobby();
   }
@@ -406,6 +428,7 @@ const Net = (() => {
       case 'lobby':
         S.players = sanitizePlayers(data.players);
         S.inGame = !!data.inGame;
+        S.rules = sanitizeRulesObject(data.rules);
         emitLobby();
         break;
       case 'state':
@@ -485,6 +508,7 @@ const Net = (() => {
     S.hostConn = null;
     S.players = [];
     S.inGame = false;
+    S.rules = {};
     S.myId = null;
     S.lobbyId = null;
     S.isHost = false;
@@ -527,6 +551,7 @@ const Net = (() => {
     syncState,
     sendError,
     setInGame,
+    setRules,
     inviteLink,
     normalizeLobbyId,
     sanitizeAvatar,
@@ -534,6 +559,7 @@ const Net = (() => {
     get myId() { return S.myId; },
     get lobbyId() { return S.lobbyId; },
     get players() { return S.players.map(p => ({ ...p })); },
-    get inGame() { return S.inGame; }
+    get inGame() { return S.inGame; },
+    get rules() { return { ...S.rules }; }
   };
 })();

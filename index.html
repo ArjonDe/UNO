@@ -87,6 +87,37 @@
       </div>
 
       <ul id="lobby-players" class="lobby-players" aria-live="polite"></ul>
+
+      <!-- Hausregeln: der Host stellt ein, alle anderen sehen die Auswahl -->
+      <fieldset id="house-rules" class="house-rules">
+        <legend class="field-label">Hausregeln</legend>
+        <p id="rules-note" class="rules-note"></p>
+        <label class="rule">
+          <input type="checkbox" data-rule="stack2">
+          <span class="rule-text"><b>+2 stapeln</b><small>Auf eine +2 darf der Nächste eine +2 legen – die Strafe wandert weiter, bis jemand nicht mehr nachlegen kann.</small></span>
+        </label>
+        <label class="rule">
+          <input type="checkbox" data-rule="stack4">
+          <span class="rule-text"><b>+4 stapeln</b><small>Eine +4 darf auf eine +2 oder +4 gelegt werden (Strafe addiert sich).</small></span>
+        </label>
+        <label class="rule">
+          <input type="checkbox" data-rule="drawUntil">
+          <span class="rule-text"><b>Ziehen, bis es passt</b><small>Wer ziehen muss, zieht so lange, bis eine spielbare Karte kommt.</small></span>
+        </label>
+        <label class="rule">
+          <input type="checkbox" data-rule="freeWild4">
+          <span class="rule-text"><b>+4 jederzeit</b><small>+4 darf auch gelegt werden, wenn man die aktuelle Farbe noch hat.</small></span>
+        </label>
+        <label class="rule rule-select">
+          <span class="rule-text"><b>Startkarten</b><small>Wie viele Karten jeder zu Beginn bekommt.</small></span>
+          <select data-rule="handSize" aria-label="Startkarten">
+            <option value="5">5</option>
+            <option value="7">7</option>
+            <option value="10">10</option>
+          </select>
+        </label>
+      </fieldset>
+
       <p id="lobby-hint" class="lobby-hint"></p>
 
       <div class="lobby-actions">
@@ -144,6 +175,8 @@
               <div id="discard-pile" class="pile discard-pile">
                 <div class="color-ring"></div>
                 <div id="discard-stack" class="discard-stack"></div>
+                <!-- Zähler für aufgestapelte Strafkarten (Hausregel „Stapeln“) -->
+                <div id="pending-badge" class="pending-badge hidden"></div>
               </div>
               <div class="pile-label"><span id="color-dot" class="color-dot"></span><span id="color-label"></span></div>
             </div>
@@ -208,13 +241,7 @@
   <div id="turn-banner" class="turn-banner" aria-hidden="true">Du bist dran!</div>
   <div id="toasts" class="toasts" aria-live="polite"></div>
 
-  <!-- Unsichtbarer YouTube-Player für das Easter Egg (1×1 px, ohne Klicks) -->
-  <div id="yt-holder" class="yt-hidden" aria-hidden="true"><div id="yt-player"></div></div>
-
   <script src="network.js"></script>
   <script src="game.js"></script>
-  <!-- Offizielle YouTube IFrame Player API. Wird sie (z. B. durch einen Adblocker) blockiert,
-       greift in game.js automatisch ein Web-Audio-Ersatzsound. -->
-  <script src="https://www.youtube.com/iframe_api" onerror="window.__ytBlocked = true"></script>
 </body>
 </html>

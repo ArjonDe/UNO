@@ -19,7 +19,6 @@ const VALUES = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'skip', 'rever
 const COLOR_DE = { red: 'Rot', yellow: 'Gelb', green: 'Grün', blue: 'Blau' };
 const COLOR_HEX = { red: '#ff4757', yellow: '#ffc312', green: '#20bf6b', blue: '#2e86ff' };
 const VALUE_DE = { skip: 'Aussetzen', reverse: 'Richtungswechsel', draw2: '+2', wild: 'Farbwahl', wild4: '+4 Farbwahl' };
-const START_HAND = 7;
 const EVENT_GAP_MS = 230;
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -211,12 +210,35 @@ const Sfx = {
         this.noise(0.03, 0.3, 320, 0.3, 140, 'bandpass');
         this.tone(220, 0.02, 0.18, 'square', 0.05, 110);
         break;
-      case 'egg':
-        // Web-Audio-Ersatz für den YouTube-Clip: genervtes Seufzen + „wah wah wah wahhh“
-        this.tone(240, 0, 0.55, 'sawtooth', 0.06, 120);
-        [392, 370, 349].forEach((f, i) => this.tone(f, 0.65 + i * 0.32, 0.3, 'triangle', 0.16, f * 0.97));
-        this.tone(330, 1.62, 0.9, 'triangle', 0.16, 300);
-        this.tone(165, 1.62, 0.9, 'sine', 0.1, 150);
+      case 'toss':
+        // Karte verlässt die Hand: kurzes Luft-Wischen
+        this.noise(0, 0.16, 1400, 0.14, 4200);
+        break;
+      case 'land':
+        // Karte landet auf dem Stapel: weicher Klatsch + kurzes Rutschen
+        this.noise(0, 0.035, 2600, 0.42, null, 'highpass');
+        this.noise(0.005, 0.09, 900, 0.22, 400, 'lowpass');
+        this.noise(0.04, 0.12, 3000, 0.06, 1800);
+        break;
+      case 'riffle':
+        // Casino-Riffle: viele schnelle Karten-Klicks, die sich verdichten
+        for (let i = 0; i < 26; i++) {
+          const t = 0.42 * Math.pow(i / 25, 0.85);
+          this.noise(t, 0.022, 2800 + (i % 5) * 300, 0.13, null, 'highpass');
+        }
+        break;
+      case 'cut':
+        this.noise(0, 0.08, 1200, 0.16, 2400);
+        break;
+      case 'bridge':
+        // Brücke/Kaskade: schnurrendes Rauschen
+        for (let i = 0; i < 14; i++) this.noise(i * 0.022, 0.03, 2000 + i * 60, 0.08, null, 'highpass');
+        this.noise(0, 0.36, 700, 0.08, 2200);
+        break;
+      case 'deal':
+        // Karte wird ausgeteilt: kurzes Schnippen
+        this.noise(0, 0.05, 3400, 0.12, 1600);
+        this.noise(0.03, 0.025, 2200, 0.08, null, 'highpass');
         break;
       default:
         break;
@@ -224,122 +246,7 @@ const Sfx = {
   }
 };
 
-/* =====================================================================
-   2b. EASTER EGG – YouTube-Clip, wenn jemand beim „LETZTE!“-Vergessen
-       erwischt wird. Läuft über die offizielle YouTube IFrame Player API
-       mit einem unsichtbaren 1×1-px-Player. Wird die API blockiert (z. B.
-       Adblocker) oder darf der Browser nicht abspielen, ertönt stattdessen
-       ein Web-Audio-Ersatzsound.
-   ===================================================================== */
-const EasterEgg = {
-  VIDEO_ID: 'O1gcstRsV1I',   // „Ah Shit, Here We Go Again“
-  CLIP_MS: 6000,             // maximale Abspieldauer des Clips
-  player: null,
-  ready: false,
-  failed: false,
-  unlocked: false,
-  wantUnlock: false,
-  stopTimer: null,
-  checkTimer: null,
 
-  /** Wird von der YouTube-API über window.onYouTubeIframeAPIReady aufgerufen. */
-  create() {
-    if (this.player || !window.YT || typeof window.YT.Player !== 'function') return;
-    try {
-      this.player = new window.YT.Player('yt-player', {
-        width: 1,
-        height: 1,
-        videoId: this.VIDEO_ID,
-        playerVars: {
-          autoplay: 0, controls: 0, disablekb: 1, fs: 0, playsinline: 1,
-          rel: 0, modestbranding: 1, iv_load_policy: 3
-        },
-        events: {
-          onReady: () => {
-            this.ready = true;
-            if (this.wantUnlock) this.unlock();
-          },
-          onError: () => { this.failed = true; }
-        }
-      });
-    } catch (e) {
-      this.failed = true;
-    }
-  },
-
-  available() {
-    return this.ready && !this.failed && !window.__ytBlocked &&
-      !!this.player && typeof this.player.playVideo === 'function';
-  },
-
-  /**
-   * Entsperrt die Wiedergabe innerhalb einer Nutzerinteraktion (Klick auf
-   * „Lobby erstellen“/„Beitreten“): kurz stumm anspielen, pausieren, zurückspulen.
-   */
-  unlock() {
-    if (this.unlocked) return;
-    if (!this.available()) {
-      this.wantUnlock = true;
-      return;
-    }
-    this.unlocked = true;
-    const p = this.player;
-    try {
-      p.mute();
-      p.playVideo();
-      setTimeout(() => {
-        try {
-          p.pauseVideo();
-          p.seekTo(0, true);
-          p.unMute();
-        } catch (e) { /* Player inzwischen entfernt */ }
-      }, 400);
-    } catch (e) {
-      this.failed = true;
-    }
-  },
-
-  /** Spielt den Clip von vorn – mit automatischem Fallback. */
-  play() {
-    if (Sfx.muted) return;
-    if (!this.available()) {
-      Sfx.play('egg');
-      return;
-    }
-    const p = this.player;
-    clearTimeout(this.stopTimer);
-    clearTimeout(this.checkTimer);
-    try {
-      p.unMute();
-      p.setVolume(100);
-      p.seekTo(0, true);
-      p.playVideo();
-    } catch (e) {
-      Sfx.play('egg');
-      return;
-    }
-    // Läuft der Clip nach 1,5 s nicht (Autoplay blockiert o. Ä.), Ersatzsound spielen.
-    this.checkTimer = setTimeout(() => {
-      let state = -1;
-      try { state = p.getPlayerState(); } catch (e) { state = -1; }
-      if (state !== 1 && state !== 3) Sfx.play('egg');
-    }, 1500);
-    this.stopTimer = setTimeout(() => this.stop(), this.CLIP_MS);
-  },
-
-  stop() {
-    clearTimeout(this.stopTimer);
-    clearTimeout(this.checkTimer);
-    if (!this.available()) return;
-    try {
-      this.player.pauseVideo();
-      this.player.seekTo(0, true);
-    } catch (e) { /* nichts zu stoppen */ }
-  }
-};
-
-// Callback der YouTube IFrame API (das Skript wird nach game.js geladen).
-window.onYouTubeIframeAPIReady = () => EasterEgg.create();
 
 /* =====================================================================
    3. AVATARE & BILD-UPLOAD
@@ -466,14 +373,32 @@ function buildDeck() {
 const ok = () => ({ ok: true });
 const fail = msg => ({ ok: false, error: msg });
 
+/** Standard-Hausregeln (alle aus = offizielle Regeln). */
+const DEFAULT_RULES = { stack2: false, stack4: false, drawUntil: false, freeWild4: false, handSize: 7 };
+const HAND_SIZES = [5, 7, 10];
+
+/** Nur bekannte Regeln mit gültigen Werten übernehmen. */
+function sanitizeRules(r) {
+  const src = r && typeof r === 'object' ? r : {};
+  return {
+    stack2: !!src.stack2,
+    stack4: !!src.stack4,
+    drawUntil: !!src.drawUntil,
+    freeWild4: !!src.freeWild4,
+    handSize: HAND_SIZES.includes(Number(src.handSize)) ? Number(src.handSize) : DEFAULT_RULES.handSize
+  };
+}
+
 class Engine {
   /**
    * @param {Array<{id:string,name:string}>} players Spieler in Sitzreihenfolge
    * @param {Object} scores Gesamtpunkte (nur RAM), wird über Runden fortgeführt
+   * @param {Object} rules  Hausregeln (siehe DEFAULT_RULES)
    */
-  constructor(players, scores) {
+  constructor(players, scores, rules) {
     this.players = players.map(p => ({ id: p.id, name: p.name, hand: [], called: false }));
     this.scores = scores;
+    this.rules = sanitizeRules(rules);
     this.players.forEach(p => { if (!(p.id in this.scores)) this.scores[p.id] = 0; });
     this.gameId = Math.random().toString(36).slice(2, 10);
     this.round = 0;
@@ -498,8 +423,11 @@ class Engine {
     this.drawPile = shuffle(buildDeck());
     this.discard = [];
     this.players.forEach(p => { p.hand = []; p.called = false; });
-    for (let i = 0; i < START_HAND; i++) {
-      this.players.forEach(p => p.hand.push(this.drawPile.pop()));
+    this.turn = (this.round - 1) % this.players.length; // Startspieler rotiert jede Runde
+    // Austeilen wie am echten Tisch: reihum, beginnend beim Startspieler
+    const n = this.players.length;
+    for (let i = 0; i < this.rules.handSize; i++) {
+      for (let k = 0; k < n; k++) this.players[(this.turn + k) % n].hand.push(this.drawPile.pop());
     }
     // Startkarte: so lange aufdecken, bis eine Zahlenkarte liegt.
     let start = this.drawPile.pop();
@@ -510,13 +438,14 @@ class Engine {
     this.discard.push(start);
     this.color = start.color;
     this.dir = 1;
-    this.turn = (this.round - 1) % this.players.length; // Startspieler rotiert jede Runde
     this.drawn = null;       // ID der in diesem Zug gezogenen, spielbaren Karte
     this.vulnerable = null;  // Spieler mit 1 Karte, der nicht „Letzte!“ gerufen hat
+    this.pending = 0;        // aufgestapelte Strafkarten (Hausregel „Stapeln“)
+    this.pendingKind = null; // 'draw2' | 'wild4' – zuletzt gestapelte Ziehkarte
     this.phase = 'playing';
     this.winnerId = null;
     this.results = null;
-    this.log({ kind: 'deal', round: this.round, actor: this.current.id });
+    this.log({ kind: 'deal', round: this.round, actor: this.current.id, handSize: this.rules.handSize });
   }
 
   nextIndex(steps = 1) {
@@ -556,10 +485,29 @@ class Engine {
     return got;
   }
 
+  /** Darf diese Ziehkarte auf die aufgestapelten Strafkarten gelegt werden? */
+  canStack(card) {
+    if (this.pending <= 0) return false;
+    if (card.value === 'draw2') return this.rules.stack2 && this.pendingKind === 'draw2';
+    if (card.value === 'wild4') return this.rules.stack4; // +4 auf +2 oder +4
+    return false;
+  }
+
+  /** Kann der nächste Spieler auf diese Ziehkarte überhaupt reagieren? (sonst sofort ziehen) */
+  chainable(card) {
+    if (card.value === 'draw2') return this.rules.stack2 || this.rules.stack4;
+    if (card.value === 'wild4') return this.rules.stack4;
+    return false;
+  }
+
   /** Liefert null, wenn die Karte gespielt werden darf, sonst eine Begründung. */
   checkPlay(p, card) {
+    if (this.pending > 0) {
+      if (this.canStack(card)) return null;
+      return `Du musst ${this.pending} Karten ziehen – oder eine passende Ziehkarte drauflegen.`;
+    }
     if (this.drawn !== null && card.id !== this.drawn) return 'Nach dem Ziehen darfst du nur die gezogene Karte spielen.';
-    if (card.value === 'wild4' && p.hand.some(c => c.id !== card.id && c.color === this.color)) {
+    if (card.value === 'wild4' && !this.rules.freeWild4 && p.hand.some(c => c.id !== card.id && c.color === this.color)) {
       return `+4 ist nur erlaubt, wenn du keine Karte der Farbe ${COLOR_DE[this.color]} hast.`;
     }
     if (card.color === 'wild') return null;
@@ -620,10 +568,19 @@ class Engine {
         break;
       case 'draw2':
       case 'wild4': {
-        const victim = this.players[this.nextIndex(1)];
-        const got = this.giveCards(victim, card.value === 'draw2' ? 2 : 4);
-        this.log({ kind: 'draw', actor: victim.id, count: got, penalty: true });
-        steps = 2;
+        const amount = card.value === 'draw2' ? 2 : 4;
+        if (this.chainable(card)) {
+          // Hausregel Stapeln: Strafe wandert weiter, der Nächste darf nachlegen
+          this.pending += amount;
+          this.pendingKind = card.value;
+          const next = this.players[this.nextIndex(1)];
+          this.log({ kind: 'stack', actor: p.id, target: next.id, total: this.pending });
+        } else {
+          const victim = this.players[this.nextIndex(1)];
+          const got = this.giveCards(victim, amount);
+          this.log({ kind: 'draw', actor: victim.id, count: got, penalty: true });
+          steps = 2;
+        }
         break;
       }
       default:
@@ -631,6 +588,14 @@ class Engine {
     }
 
     if (p.hand.length === 0) {
+      // Offene Stapel-Strafe trifft trotzdem noch den nächsten Spieler
+      if (this.pending > 0) {
+        const victim = this.players[this.nextIndex(1)];
+        const got = this.giveCards(victim, this.pending);
+        this.log({ kind: 'draw', actor: victim.id, count: got, penalty: true });
+        this.pending = 0;
+        this.pendingKind = null;
+      }
       this.endRound(p);
       return ok();
     }
@@ -642,13 +607,33 @@ class Engine {
     if (this.current !== p) return fail('Du bist nicht am Zug.');
     if (this.drawn !== null) return fail('Du hast bereits gezogen.');
     if (this.vulnerable && this.vulnerable !== p.id) this.vulnerable = null;
-    const got = this.giveCards(p, 1);
+
+    // Aufgestapelte Strafe kassieren – danach ist der Zug vorbei
+    if (this.pending > 0) {
+      const got = this.giveCards(p, this.pending);
+      this.log({ kind: 'draw', actor: p.id, count: got, penalty: true });
+      this.pending = 0;
+      this.pendingKind = null;
+      this.advance(1);
+      return ok();
+    }
+
+    // Normal: 1 Karte – mit Hausregel „Ziehen bis passt“ so lange, bis eine passt
+    const limit = this.rules.drawUntil ? 40 : 1;
+    let got = 0;
+    let card = null;
+    for (let i = 0; i < limit; i++) {
+      if (!this.giveCards(p, 1)) break;
+      got++;
+      card = p.hand[p.hand.length - 1];
+      this.drawn = card.id;
+      if (!this.checkPlay(p, card)) break;
+    }
     this.log({ kind: 'draw', actor: p.id, count: got });
     if (!got) {
       this.advance(1);
       return ok();
     }
-    const card = p.hand[p.hand.length - 1];
     this.drawn = card.id;
     // Ist die gezogene Karte nicht spielbar, ist der nächste Spieler dran.
     if (this.checkPlay(p, card)) this.advance(1);
@@ -663,8 +648,9 @@ class Engine {
     return ok();
   }
 
+  /** „Letzte!“ ist nur mit genau einer Karte auf der Hand erlaubt. */
   callLast(p) {
-    if (p.hand.length > 2) return fail('„Letzte!“ kannst du erst mit 2 oder 1 Karte rufen.');
+    if (p.hand.length !== 1) return fail('„Letzte!“ kannst du nur rufen, wenn du genau 1 Karte hast.');
     if (p.called) return fail('Du hast bereits gerufen.');
     p.called = true;
     if (this.vulnerable === p.id) this.vulnerable = null;
@@ -735,6 +721,7 @@ class Engine {
       gameId: this.gameId,
       round: this.round,
       phase: this.phase,
+      rules: { ...this.rules },
       hand: me ? me.hand.map(c => ({ ...c })) : [],
       players: this.players.map(p => ({
         id: p.id,
@@ -749,6 +736,7 @@ class Engine {
       dir: this.dir,
       drawCount: this.drawPile.length,
       drawn: myTurn ? this.drawn : null,
+      pending: this.pending,
       playable: myTurn ? me.hand.filter(c => !this.checkPlay(me, c)).map(c => c.id) : [],
       vulnerable: this.vulnerable,
       winnerId: this.winnerId,
@@ -831,6 +819,10 @@ const App = {
   resultShownFor: null,
   inviteLobby: null,
   busy: false,
+  dealing: false,    // Misch-/Austeil-Animation läuft → Eingaben gesperrt
+  dealToken: 0,
+  dealCounts: null,  // sichtbare Kartenzahl der Mitspieler während des Austeilens
+  queuedState: null, // während des Austeilens eingetroffener Zustand
   touch: window.matchMedia('(hover: none)').matches,
 
   /* ---------------- Initialisierung ---------------- */
@@ -847,7 +839,6 @@ const App = {
 
     document.addEventListener('pointerdown', () => {
       if (!Sfx.muted) Sfx.unlock();
-      EasterEgg.unlock();
     }, { passive: true });
     window.addEventListener('resize', () => {
       this.layoutHand();
@@ -937,6 +928,9 @@ const App = {
       });
     }
     $('#btn-start').addEventListener('click', () => this.startGame());
+    document.querySelectorAll('#house-rules [data-rule]').forEach(inp => {
+      inp.addEventListener('change', () => this.onRuleChange());
+    });
     $('#btn-leave-lobby').addEventListener('click', () => this.leave(false));
   },
 
@@ -949,7 +943,6 @@ const App = {
     $('#btn-uno').addEventListener('click', () => this.send({ type: 'uno' }));
     $('#btn-mute').addEventListener('click', () => {
       Sfx.muted = !Sfx.muted;
-      if (Sfx.muted) EasterEgg.stop();
       $('#btn-mute').classList.toggle('muted', Sfx.muted);
       $('#btn-mute').setAttribute('aria-label', Sfx.muted ? 'Ton an' : 'Ton aus');
     });
@@ -1006,10 +999,12 @@ const App = {
     if (this.busy) return;
     const p = this.readProfile();
     if (!p) return;
-    EasterEgg.unlock(); // Klick = Nutzerinteraktion → spätere Wiedergabe erlaubt
     this.setBusy(true, 'Lobby wird erstellt …');
     Net.createLobby(p)
-      .then(() => this.setBusy(false))
+      .then(() => {
+        this.setBusy(false);
+        Net.setRules(DEFAULT_RULES);
+      })
       .catch(err => {
         this.setBusy(false);
         this.toast(err.message, 'error');
@@ -1028,7 +1023,6 @@ const App = {
       Sfx.play('error');
       return;
     }
-    EasterEgg.unlock(); // Klick = Nutzerinteraktion → spätere Wiedergabe erlaubt
     this.setBusy(true, `Verbinde mit Lobby ${id} …`);
     Net.joinLobby(id, p)
       .then(() => this.setBusy(false))
@@ -1170,6 +1164,32 @@ const App = {
     $('#lobby-hint').textContent = Net.isHost
       ? (players.length < 2 ? 'Teile den Link oder die ID – ab 2 Spielern kannst du starten.' : `${players.length} Spieler bereit – los geht’s!`)
       : 'Warte, bis der Host das Spiel startet …';
+    this.renderRules(Net.rules);
+  },
+
+  /** Hausregeln anzeigen – nur der Host darf sie ändern. */
+  renderRules(raw) {
+    const rules = sanitizeRules(raw);
+    document.querySelectorAll('#house-rules [data-rule]').forEach(inp => {
+      const key = inp.dataset.rule;
+      if (inp.type === 'checkbox') inp.checked = !!rules[key];
+      else inp.value = String(rules[key]);
+      inp.disabled = !Net.isHost;
+    });
+    $('#house-rules').classList.toggle('readonly', !Net.isHost);
+    $('#rules-note').textContent = Net.isHost
+      ? 'Du bist Host: Wähle, mit welchen Regeln gespielt wird.'
+      : 'Der Host legt die Hausregeln fest.';
+  },
+
+  onRuleChange() {
+    if (!Net.isHost) return;
+    const r = {};
+    document.querySelectorAll('#house-rules [data-rule]').forEach(inp => {
+      r[inp.dataset.rule] = inp.type === 'checkbox' ? inp.checked : Number(inp.value);
+    });
+    Net.setRules(sanitizeRules(r));
+    Sfx.play('click');
   },
 
   startGame() {
@@ -1177,7 +1197,7 @@ const App = {
     const players = Net.players;
     if (players.length < 2) return;
     this.scores = {};
-    this.engine = new Engine(players.map(p => ({ id: p.id, name: p.name })), this.scores);
+    this.engine = new Engine(players.map(p => ({ id: p.id, name: p.name })), this.scores, sanitizeRules(Net.rules));
     Net.setInGame(true);
     this.sync();
   },
@@ -1200,7 +1220,6 @@ const App = {
   },
 
   resetToSetup() {
-    EasterEgg.stop();
     this.engine = null;
     this.view = null;
     this.lobbyIds = new Set();
@@ -1211,6 +1230,7 @@ const App = {
   },
 
   clearTable() {
+    this.abortDeal();
     this.seatEls.forEach(s => s.remove());
     this.seatEls.clear();
     $('#hand').textContent = '';
@@ -1269,6 +1289,7 @@ const App = {
 
   /* ---------------- Aktionen senden ---------------- */
   send(action) {
+    if (this.dealing) return;
     if (this.pending && action.type !== 'uno' && action.type !== 'catch') return;
     this.pending = true;
     clearTimeout(this.pendingTimer);
@@ -1284,7 +1305,7 @@ const App = {
 
   tryDraw() {
     const v = this.view;
-    if (!v || v.phase !== 'playing') return;
+    if (!v || v.phase !== 'playing' || this.dealing) return;
     if (v.turnId !== Net.myId) {
       this.toast('Du bist nicht am Zug.', 'warn');
       Sfx.play('error');
@@ -1299,7 +1320,7 @@ const App = {
 
   onHandCardClick(id) {
     const v = this.view;
-    if (!v || v.phase !== 'playing') return;
+    if (!v || v.phase !== 'playing' || this.dealing) return;
     const cardEl = $(`#hand .card[data-id="${id}"]`);
     if (v.turnId !== Net.myId) {
       if (this.touch) { this.selectedId = this.selectedId === id ? null : id; this.updateSelection(); return; }
@@ -1338,8 +1359,9 @@ const App = {
 
   explainInvalid(card) {
     const v = this.view;
+    if (v.pending > 0) return `Du musst ${v.pending} Karten ziehen – oder eine passende Ziehkarte drauflegen.`;
     if (v.drawn !== null && card.id !== v.drawn) return 'Nach dem Ziehen darfst du nur die gezogene Karte spielen.';
-    if (card.value === 'wild4') return `+4 ist nur erlaubt, wenn du keine Karte der Farbe ${COLOR_DE[v.color]} hast.`;
+    if (card.value === 'wild4' && !(v.rules && v.rules.freeWild4)) return `+4 ist nur erlaubt, wenn du keine Karte der Farbe ${COLOR_DE[v.color]} hast.`;
     return `Passt nicht: Lege ${COLOR_DE[v.color] || ''} oder dasselbe Symbol.`;
   },
 
@@ -1355,6 +1377,13 @@ const App = {
     v.events = Array.isArray(v.events) ? v.events : [];
     v.playable = Array.isArray(v.playable) ? v.playable : [];
     v.discardTop = Array.isArray(v.discardTop) ? v.discardTop : [];
+    v.pending = Math.max(0, Number(v.pending) || 0);
+
+    // Während Mischen & Austeilen wird nichts dazwischengezeichnet – der neueste Zustand wartet.
+    if (this.dealing) {
+      this.queuedState = v;
+      return;
+    }
 
     const prev = this.view;
     const sameGame = prev && prev.gameId === v.gameId;
@@ -1382,6 +1411,15 @@ const App = {
     this.view = v;
     if (v.events.length) this.lastSeq = Math.max(this.lastSeq, ...v.events.map(e => e.seq || 0));
 
+    // Neue Runde: erst mischen, dann austeilen (nur wenn seit dem Austeilen noch nichts passiert ist)
+    const dealEv = !sameRound && fresh.length && fresh[fresh.length - 1].kind === 'deal' ? fresh[fresh.length - 1] : null;
+    const animateDeal = !!dealEv && v.phase === 'playing' && v.hand.length === Number(dealEv.handSize)
+      && v.players.every(p => p.count === Number(dealEv.handSize));
+    if (animateDeal) {
+      this.dealing = true;
+      this.dealCounts = new Map(v.players.map(p => [p.id, 0]));
+    }
+
     this.showScreen('game');
     try {
       this.renderGame(prevHand);
@@ -1389,19 +1427,16 @@ const App = {
       this.toast('Darstellungsfehler – Zustand wird beim nächsten Zug aktualisiert.', 'error');
     }
 
+    if (animateDeal) {
+      this.hideModal('#modal-result');
+      this.dealSequence(v, dealEv);
+      return;
+    }
+
     fresh.forEach((e, i) => setTimeout(() => this.playEvent(e, handRects), i * EVENT_GAP_MS));
 
     const myTurn = v.phase === 'playing' && v.turnId === Net.myId;
-    if (myTurn && !wasMyTurn) {
-      setTimeout(() => {
-        const banner = $('#turn-banner');
-        banner.classList.remove('show');
-        void banner.offsetWidth;
-        banner.classList.add('show');
-        Sfx.play('turn');
-        if (navigator.vibrate) navigator.vibrate(60);
-      }, fresh.length * EVENT_GAP_MS + 250);
-    }
+    if (myTurn && !wasMyTurn) setTimeout(() => this.showTurnBanner(), fresh.length * EVENT_GAP_MS + 250);
 
     if (v.phase === 'roundOver') {
       // Sieger-Overlay erst nach der Slam-Animation (Start des Events + 1,1 s Animation)
@@ -1426,7 +1461,7 @@ const App = {
     $('#tb-round').textContent = `Runde ${v.round}`;
     $('#tb-status').textContent = v.phase !== 'playing'
       ? 'Runde beendet'
-      : (myTurn ? 'Du bist am Zug!' : `${cur ? cur.name : '…'} ist am Zug`);
+      : this.dealing ? 'Es wird ausgeteilt …' : (myTurn ? 'Du bist am Zug!' : `${cur ? cur.name : '…'} ist am Zug`);
 
     this.renderSeats(v);
     this.renderMe(v, myTurn, cur);
@@ -1469,15 +1504,17 @@ const App = {
       const src = this.avatarOf(p.id);
       if (img.getAttribute('src') !== src) img.src = src;
       seat.querySelector('.seat-name').textContent = p.name;
-      seat.querySelector('.seat-count').textContent = p.count === 1 ? '1 Karte' : `${p.count} Karten`;
       seat.querySelector('.seat-score').textContent = `★ ${p.score}`;
       seat.querySelector('.btn-catch').classList.toggle('hidden', !(v.phase === 'playing' && v.vulnerable === p.id));
 
+      // Während des Austeilens zeigt der Fächer nur die bereits zugeworfenen Karten
+      const shown = this.dealCounts ? (this.dealCounts.get(p.id) || 0) : p.count;
+      seat.querySelector('.seat-count').textContent = shown === 1 ? '1 Karte' : `${shown} Karten`;
       const fan = seat.querySelector('.seat-cards');
-      if (fan.dataset.count !== String(p.count)) {
-        fan.dataset.count = String(p.count);
+      if (fan.dataset.count !== String(shown)) {
+        fan.dataset.count = String(shown);
         fan.textContent = '';
-        const m = Math.min(p.count, 12);
+        const m = Math.min(shown, 12);
         for (let j = 0; j < m; j++) {
           const t = m > 1 ? j / (m - 1) - 0.5 : 0;
           const mini = el('div', 'mini-back');
@@ -1521,6 +1558,8 @@ const App = {
     $('#me-panel').classList.toggle('active', myTurn);
     let hint = '';
     if (v.phase !== 'playing') hint = 'Runde beendet';
+    else if (this.dealing) hint = 'Der Dealer teilt aus …';
+    else if (myTurn && v.pending > 0) hint = `+${v.pending}: Ziehkarte drauflegen oder ziehen`;
     else if (myTurn) hint = v.drawn !== null ? 'Gezogene Karte spielen oder behalten' : 'Passende Karte spielen oder ziehen';
     else hint = `Warte auf ${cur ? cur.name : '…'}`;
     $('#turn-hint').textContent = hint;
@@ -1539,7 +1578,13 @@ const App = {
       dp.dataset.layers = String(layers);
     }
     $('#draw-count').textContent = String(Number(v.drawCount) || 0);
-    dp.classList.toggle('can-draw', myTurn && v.drawn === null);
+    dp.classList.toggle('can-draw', myTurn && v.drawn === null && !this.dealing);
+
+    // Aufgestapelte Strafkarten (Hausregel „Stapeln“)
+    const badge = $('#pending-badge');
+    const pend = v.phase === 'playing' ? v.pending : 0;
+    badge.classList.toggle('hidden', !pend);
+    if (pend) badge.textContent = `+${pend}`;
 
     const stack = $('#discard-stack');
     const key = v.discardTop.map(c => c.id).join(',');
@@ -1576,7 +1621,10 @@ const App = {
       if (!c) {
         c = makeCard(card);
         this.bindHandCard(c, card.id);
-        if (fullDeal || (prevHand && !prevHand.has(card.id))) {
+        if (fullDeal && this.dealing) {
+          // wird erst sichtbar, wenn der Dealer sie zugeworfen hat
+          c.classList.add('undealt');
+        } else if (fullDeal || (prevHand && !prevHand.has(card.id))) {
           const delay = fullDeal ? newCount * 80 : 380 + newCount * 110;
           newCount++;
           c.classList.add('flip-in');
@@ -1638,12 +1686,16 @@ const App = {
 
   renderButtons(v, myTurn) {
     const meP = v.players.find(p => p.id === Net.myId);
-    $('#btn-draw').disabled = !(myTurn && v.drawn === null);
+    const draw = $('#btn-draw');
+    draw.disabled = !(myTurn && v.drawn === null) || this.dealing;
+    draw.textContent = myTurn && v.pending > 0 ? `+${v.pending} ziehen` : 'Karte ziehen';
+    draw.classList.toggle('btn-danger', myTurn && v.pending > 0);
     $('#btn-pass').classList.toggle('hidden', !(myTurn && v.drawn !== null));
-    const canCall = v.phase === 'playing' && !!meP && meP.count <= 2 && meP.count > 0 && !meP.called;
+    // „LETZTE!“ nur mit genau einer Karte auf der Hand
+    const canCall = v.phase === 'playing' && !this.dealing && !!meP && meP.count === 1 && !meP.called;
     const call = $('#btn-uno');
     call.disabled = !canCall;
-    call.classList.toggle('urgent', canCall && (meP.count === 1 || myTurn));
+    call.classList.toggle('urgent', canCall);
   },
 
   /* ---------------- Ereignisse: Animationen & Sounds ---------------- */
@@ -1681,17 +1733,38 @@ const App = {
           this.slam(e);
           break;
         }
-        Sfx.play(e.card.color === 'wild' ? 'wild' : 'play');
+        if (e.card.color === 'wild') Sfx.play('wild');
+        const fromEl = isMe ? null : this.seatEls.get(e.actor);
         const from = isMe ? handRects.get(e.card.id) : this.seatRect(e.actor);
         const top = $('#discard-stack').lastElementChild;
         const isTop = top && Number(top.dataset.id) === Number(e.card.id);
         if (from && isTop) top.classList.add('arriving');
-        this.flyCard(e.card, from, $('#discard-pile').getBoundingClientRect(), { flip: !isMe }).then(() => {
-          if (isTop) {
-            top.classList.remove('arriving');
-            top.classList.add('landed');
-          }
+        // Echter Wurf: Bogen, Drall, Aufsetzen auf dem schrägen Tisch, kurzes Nachrutschen
+        this.throwCard(e.card, from, this.pileRect(), {
+          flip: !isMe,
+          startRot: isMe ? 0 : (fromEl ? -8 : 0),
+          endRot: ((Number(e.card.id) * 47) % 31) - 15,
+          tilt: this.tableTilt()
+        }).then(() => {
+          if (isTop) top.classList.remove('arriving');
         });
+        break;
+      }
+
+      case 'stack': {
+        Sfx.play('penalty');
+        const total = Number(e.total) || 0;
+        this.toast(
+          e.target === me
+            ? `+${total} auf dich! Leg eine Ziehkarte drauf – oder zieh ${total}.`
+            : `${this.nameOf(e.target)} steht bei +${total} – nachlegen oder ziehen!`,
+          'warn'
+        );
+        const badge = $('#pending-badge');
+        badge.classList.remove('bump');
+        void badge.offsetWidth;
+        badge.classList.add('bump');
+        this.hitSeat(e.target);
         break;
       }
 
@@ -1740,8 +1813,6 @@ const App = {
 
       case 'catch':
         Sfx.play('catch');
-        // Easter Egg: bei allen Spielern läuft der „Here we go again“-Clip
-        setTimeout(() => EasterEgg.play(), 200);
         this.bubble(e.target, 'ERWISCHT!', true);
         this.toast(
           e.target === me
@@ -1806,6 +1877,304 @@ const App = {
       ], { duration: 560, delay, easing: 'ease-in-out', fill: 'both' });
     }
     return anim.finished.then(() => c.remove(), () => c.remove());
+  },
+
+  showTurnBanner() {
+    const banner = $('#turn-banner');
+    banner.classList.remove('show');
+    void banner.offsetWidth;
+    banner.classList.add('show');
+    Sfx.play('turn');
+    if (navigator.vibrate) navigator.vibrate(60);
+  },
+
+  pileRect() { return $('#discard-pile').getBoundingClientRect(); },
+
+  /** Neigung des Spieltischs (muss zu .table in style.css passen). */
+  tableTilt() { return window.innerWidth <= 760 ? 30 : 34; },
+
+  /** Kartenmaß der Stapel in px (Breite der Karten auf dem Tisch). */
+  pileCardWidth() {
+    return parseFloat(getComputedStyle($('.piles')).getPropertyValue('--cw')) || 86;
+  },
+
+  /**
+   * Wirft eine Karte wie am echten Tisch: Sie verlässt die Hand mit Drall,
+   * fliegt im Bogen, kippt in die Tischebene, setzt auf und rutscht kurz nach.
+   * opts.tilt > 0 → landet flach auf dem schrägen Tisch, sonst aufrecht (z. B. Hand).
+   */
+  throwCard(card, fromRect, toRect, opts = {}) {
+    if (!fromRect || !toRect) return Promise.resolve();
+    const {
+      flip = false, faceDown = false, delay = 0, duration = 640, tilt = 0,
+      startRot = Math.random() * 30 - 15, endRot = Math.random() * 16 - 8,
+      endScale = null, fade = false, sound = true, spin = 1
+    } = opts;
+    const W = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cw')) || 92;
+    const H = W * 1.5;
+    const c = makeCard(card, faceDown || flip);
+    c.classList.add('fly-card', 'thrown');
+    const tx = toRect.left + toRect.width / 2 - W / 2;
+    const ty = toRect.top + toRect.height / 2 - H / 2;
+    c.style.left = `${tx}px`;
+    c.style.top = `${ty}px`;
+    document.body.appendChild(c);
+
+    const dx = fromRect.left + fromRect.width / 2 - (tx + W / 2);
+    const dy = fromRect.top + fromRect.height / 2 - (ty + H / 2);
+    const s0 = Math.max(0.25, Math.min(1.3, fromRect.width / W));
+    const s1 = endScale || Math.max(0.25, Math.min(1.3, (tilt ? this.pileCardWidth() * 1.02 : toRect.width) / W));
+    const dist = Math.hypot(dx, dy) || 1;
+    const arc = Math.min(140, 40 + dist * 0.22);
+    // Drall: Richtung hängt von der Wurfrichtung ab, wie aus dem Handgelenk geschnippt
+    const dirSign = dx === 0 ? 1 : -Math.sign(dx);
+    const spinDeg = dirSign * spin * (150 + Math.random() * 120);
+    // Nachrutschen in Flugrichtung
+    const slideX = (-dx / dist) * 12;
+    const slideY = (-dy / dist) * 12;
+    const T = (x, y, rx, rz, s) =>
+      `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) perspective(800px) rotateX(${rx.toFixed(1)}deg) rotateZ(${rz.toFixed(1)}deg) scale(${s.toFixed(3)})`;
+
+    const frames = [
+      { transform: T(dx, dy, 0, startRot, s0), opacity: 1, easing: 'cubic-bezier(.25,.75,.45,1)' },
+      { transform: T(dx * 0.42, dy * 0.42 - arc, tilt * 0.35, endRot - spinDeg * 0.45, Math.max(s0, s1) * 1.22), opacity: 1, offset: 0.48, easing: 'cubic-bezier(.55,0,.85,.45)' },
+      // Aufsetzen kurz vor dem Ziel → Karte schlittert noch ein Stück und kommt zur Ruhe
+      { transform: T(-slideX, -slideY, tilt, endRot + dirSign * 9, s1 * 1.02), opacity: 1, offset: 0.82, easing: 'cubic-bezier(.2,.7,.3,1)' },
+      { transform: T(0, 0, tilt, endRot, s1), opacity: fade ? 0 : 1 }
+    ];
+    const anim = c.animate(frames, { duration, delay, fill: 'both' });
+
+    if (flip) {
+      // verdeckt geworfen, dreht sich in der Luft um
+      c.querySelector('.card-inner').animate([
+        { transform: 'rotateY(180deg)' },
+        { transform: 'rotateY(180deg)', offset: 0.15 },
+        { transform: 'rotateY(0deg)', offset: 0.7 },
+        { transform: 'rotateY(0deg)' }
+      ], { duration, delay, easing: 'ease-in-out', fill: 'both' });
+    }
+    if (sound) {
+      setTimeout(() => Sfx.play('toss'), delay);
+      setTimeout(() => Sfx.play('land'), delay + duration * 0.8);
+    }
+    return anim.finished.then(() => c.remove(), () => c.remove());
+  },
+
+  /* ---------------- Mischen & Austeilen ---------------- */
+
+  /** Bricht eine laufende Misch-/Austeil-Animation ab (z. B. beim Verlassen). */
+  abortDeal() {
+    this.dealToken++;
+    this.dealing = false;
+    this.dealCounts = null;
+    this.queuedState = null;
+    document.querySelectorAll('.shuffle-rig, .fly-card').forEach(n => n.remove());
+    $('#draw-pile').classList.remove('lifted');
+    $('#discard-stack').classList.remove('undealt');
+  },
+
+  /**
+   * Casino-Mischen am Nachziehstapel: abheben, zweimal riffeln (die Hälften
+   * fallen abwechselnd ineinander), dann eine Brücke. Dauer ≈ 2,4 s.
+   */
+  shuffleDeck() {
+    const D = 2420;
+    const pile = $('#draw-pile');
+    const r = pile.getBoundingClientRect();
+    const W = this.pileCardWidth();
+    const H = W * 1.5;
+    const N = 14;
+    const rig = el('div', 'shuffle-rig');
+    rig.style.left = `${r.left + r.width / 2}px`;
+    rig.style.top = `${r.top + r.height / 2}px`;
+    rig.style.setProperty('--cw', `${W}px`);
+    rig.style.setProperty('--ch', `${H}px`);
+    rig.style.setProperty('--tilt', `${Math.round(this.tableTilt() * 0.75)}deg`);
+
+    const frames = Array.from({ length: N }, () => []);
+    let rank = Array.from({ length: N }, (_, i) => i);
+    const stacked = (rk, rz = 0) => ({ x: 0, y: -rk * 0.9, ry: 0, rz, z: rk });
+    rank.forEach((rk, i) => frames[i].push({ t: 0, ...stacked(rk) }));
+
+    const riffle = (tHold, tCut, tStart, tEnd) => {
+      const half = N / 2;
+      const held = [];
+      const left = [];
+      const right = [];
+      rank.forEach((rk, i) => {
+        const side = rk < half ? -1 : 1;
+        const hr = side < 0 ? rk : rk - half;
+        // Abheben: zwei Hälften, leicht gebogen (rotateY) wie unter dem Daumen
+        held[i] = { x: side * W * 0.64, y: -hr * 0.9 - 8, ry: side * -22, rz: side * 8, z: 100 + hr };
+        frames[i].push({ t: tHold, ...stacked(rk) });
+        frames[i].push({ t: tCut, ...held[i] });
+        (side < 0 ? left : right).push({ i, hr });
+      });
+      left.sort((a, b) => a.hr - b.hr);
+      right.sort((a, b) => a.hr - b.hr);
+      // Ineinanderfallen: abwechselnd 1–2 Karten von jeder Seite, unten zuerst
+      const merged = [];
+      let fromLeft = Math.random() < 0.5;
+      while (left.length || right.length) {
+        const src = (fromLeft && left.length) || !right.length ? left : right;
+        const take = 1 + (Math.random() < 0.3 ? 1 : 0);
+        for (let k = 0; k < take && src.length; k++) merged.push(src.shift().i);
+        fromLeft = !fromLeft;
+      }
+      const gap = (tEnd - tStart - 110) / N;
+      const next = [];
+      merged.forEach((i, newRank) => {
+        const tf = tStart + newRank * gap;
+        frames[i].push({ t: tf, ...held[i] });
+        frames[i].push({ t: tf + 110, ...stacked(newRank, Math.random() * 6 - 3) });
+        next[i] = newRank;
+      });
+      rank = next;
+    };
+
+    riffle(0, 280, 320, 940);
+    // zusammenschieben
+    rank.forEach((rk, i) => frames[i].push({ t: 1060, ...stacked(rk) }));
+    riffle(1080, 1300, 1340, 1920);
+    // Brücke: die Karten wölben sich von oben nach unten auf und fallen zurück
+    rank.forEach((rk, i) => {
+      const tb = 1940 + (N - 1 - rk) * 16;
+      frames[i].push({ t: tb, ...stacked(rk) });
+      frames[i].push({ t: tb + 120, x: 0, y: -rk * 0.9 - 26 - (rk % 3) * 3, ry: 0, rz: 0, z: rk });
+      frames[i].push({ t: tb + 250, ...stacked(rk) });
+      frames[i].push({ t: D, ...stacked(rk) });
+    });
+
+    const cards = [];
+    frames.forEach(list => {
+      const c = makeCard(null, true);
+      c.classList.add('rig-card');
+      rig.appendChild(c);
+      let last = -1;
+      const kf = list.map(f => {
+        const t = Math.max(f.t, last + 0.5);
+        last = t;
+        return {
+          offset: Math.min(1, t / D),
+          zIndex: String(Math.round(f.z)),
+          transform: `translate(-50%, -50%) translate(${f.x.toFixed(1)}px, ${f.y.toFixed(1)}px) rotateY(${f.ry}deg) rotateZ(${f.rz.toFixed(1)}deg)`
+        };
+      });
+      kf[kf.length - 1].offset = 1;
+      cards.push({ c, kf });
+    });
+    document.body.appendChild(rig);
+    pile.classList.add('lifted');
+    // Das ganze Paket wird angehoben und am Ende wieder abgelegt
+    rig.animate([
+      { transform: 'translate(-50%, -50%) perspective(900px) rotateX(var(--tilt)) scale(1)', opacity: 0.4 },
+      { transform: 'translate(-50%, -50%) perspective(900px) rotateX(var(--tilt)) translateY(-14px) scale(1.28)', opacity: 1, offset: 0.08 },
+      { transform: 'translate(-50%, -50%) perspective(900px) rotateX(var(--tilt)) translateY(-14px) scale(1.28)', opacity: 1, offset: 0.92 },
+      { transform: 'translate(-50%, -50%) perspective(900px) rotateX(var(--tilt)) scale(1)', opacity: 1 }
+    ], { duration: D, easing: 'ease-in-out', fill: 'both' });
+    const anims = cards.map(({ c, kf }) => c.animate(kf, { duration: D, easing: 'ease-in-out', fill: 'both' }));
+
+    [['cut', 0], ['riffle', 320], ['cut', 1080], ['riffle', 1340], ['bridge', 1940]].forEach(([s, t]) => setTimeout(() => Sfx.play(s), t));
+    const done = () => {
+      rig.remove();
+      pile.classList.remove('lifted');
+    };
+    return Promise.all(anims.map(a => a.finished)).then(done, done);
+  },
+
+  /**
+   * Komplette Rundeneröffnung aus Sicht dieses Spielers: Der Dealer in der
+   * Tischmitte mischt, wirft jedem reihum verdeckt eine Karte zu und deckt
+   * zum Schluss die Startkarte auf.
+   */
+  dealSequence(v, ev) {
+    const token = this.dealToken;
+    const alive = () => token === this.dealToken;
+    const wait = ms => new Promise(res => setTimeout(res, ms));
+    $('#discard-stack').classList.add('undealt');
+
+    (async () => {
+      await wait(380);
+      if (!alive()) return;
+      this.toast(`Runde ${v.round}: Der Dealer mischt …`, 'info');
+      await this.shuffleDeck();
+      if (!alive()) return;
+
+      const n = v.players.length;
+      const startIdx = Math.max(0, v.players.findIndex(p => p.id === ev.actor));
+      const size = Number(ev.handSize) || v.hand.length;
+      const gap = Math.max(45, Math.min(110, Math.round(1800 / (size * n))));
+      const from = $('#draw-pile').getBoundingClientRect();
+      const jobs = [];
+      let t = 0;
+      for (let rd = 0; rd < size; rd++) {
+        for (let k = 0; k < n; k++) {
+          const p = v.players[(startIdx + k) % n];
+          jobs.push(this.dealOne(p.id, rd, v, from, t * gap, token));
+          t++;
+        }
+      }
+      await Promise.all(jobs);
+      if (!alive()) return;
+      await wait(260);
+      if (!alive()) return;
+
+      // Startkarte vom Stapel aufdecken
+      const start = v.discardTop[v.discardTop.length - 1];
+      if (start) {
+        await this.throwCard(start, from, this.pileRect(), {
+          flip: true, duration: 560, startRot: 0, spin: 0.4,
+          endRot: ((Number(start.id) * 47) % 31) - 15, tilt: this.tableTilt()
+        });
+      }
+      if (!alive()) return;
+      $('#discard-stack').classList.remove('undealt');
+      this.finishDeal(v, ev);
+    })();
+  },
+
+  /** Eine Karte vom Dealer zu einem Spieler werfen. */
+  dealOne(pid, rd, v, from, delay, token) {
+    setTimeout(() => { if (token === this.dealToken) Sfx.play('deal'); }, delay);
+    if (pid === Net.myId) {
+      const card = v.hand[rd];
+      const cEl = card ? $(`#hand .card[data-id="${Number(card.id)}"]`) : null;
+      const to = cEl ? cEl.getBoundingClientRect() : this.handTargetRect();
+      return this.throwCard(null, from, to, {
+        faceDown: true, delay, duration: 430, sound: false, spin: 0.6,
+        startRot: 0, endRot: cEl ? parseFloat(cEl.style.getPropertyValue('--r')) || 0 : 0
+      }).then(() => {
+        if (token !== this.dealToken || !cEl) return;
+        // Karte in der Hand umdrehen
+        cEl.classList.remove('undealt');
+        cEl.style.setProperty('--delay', '0ms');
+        cEl.classList.add('flip-in', 'from-deal');
+        cEl.addEventListener('animationend', e => {
+          if (e.animationName === 'flipIn') cEl.classList.remove('flip-in', 'from-deal');
+        });
+      });
+    }
+    const to = this.seatRect(pid);
+    return this.throwCard(null, from, to, {
+      faceDown: true, delay, duration: 430, sound: false, spin: 0.6,
+      endScale: 0.3, fade: true
+    }).then(() => {
+      if (token !== this.dealToken || !this.dealCounts) return;
+      this.dealCounts.set(pid, (this.dealCounts.get(pid) || 0) + 1);
+      this.renderSeats(this.view);
+    });
+  },
+
+  finishDeal(v, ev) {
+    this.dealing = false;
+    this.dealCounts = null;
+    this.renderGame();
+    const starter = ev.actor === Net.myId ? 'Du beginnst' : `${this.nameOf(ev.actor)} beginnt`;
+    this.toast(`Runde ${v.round}: ${starter}!`, 'good');
+    if (v.phase === 'playing' && v.turnId === Net.myId) this.showTurnBanner();
+    const queued = this.queuedState;
+    this.queuedState = null;
+    if (queued) this.onState(queued);
   },
 
   /**

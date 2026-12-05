@@ -1367,19 +1367,129 @@ input[type="text"]:focus {
   to { transform: translate3d(var(--dx, 0), 110vh, 0) rotate(var(--rot, 720deg)) rotateY(720deg); }
 }
 
-/* Unsichtbarer YouTube-Player für das Easter Egg */
-.yt-hidden {
-  position: fixed;
-  left: 0;
-  bottom: 0;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-  overflow: hidden;
-  z-index: -1;
+/* ---------- 15b. Hausregeln (Warteraum) ---------- */
+.house-rules {
+  margin: 18px 0 6px;
+  padding: 14px 16px 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  background: rgba(0, 0, 0, .18);
+  text-align: left;
+  min-width: 0;
 }
-.yt-hidden iframe { width: 1px; height: 1px; border: 0; }
+.house-rules legend { padding: 0 6px; margin: 0; }
+.rules-note { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+.rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 9px 6px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background .2s;
+}
+.rule + .rule { border-top: 1px solid rgba(255, 255, 255, .06); }
+.rule:hover { background: rgba(255, 255, 255, .05); }
+.house-rules.readonly .rule { cursor: default; }
+.house-rules.readonly .rule:hover { background: none; }
+.rule-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.rule-text b { font-size: 14px; }
+.rule-text small { font-size: 12px; line-height: 1.35; color: var(--muted); }
+.rule input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  position: relative;
+  width: 40px;
+  height: 22px;
+  margin: 2px 0 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .14);
+  border: 1px solid rgba(255, 255, 255, .2);
+  cursor: inherit;
+  transition: background .2s, border-color .2s;
+}
+.rule input[type="checkbox"]::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .4);
+  transition: transform .25s var(--ease-out);
+}
+.rule input[type="checkbox"]:checked { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; }
+.rule input[type="checkbox"]:checked::after { transform: translateX(18px); }
+.rule input:disabled { opacity: .75; }
+.rule input:focus-visible, .rule select:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.rule-select { align-items: center; }
+.rule select {
+  flex: none;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .2);
+  background: rgba(10, 10, 30, .7);
+  color: var(--text, #fff);
+  font: inherit;
+  font-weight: 800;
+}
+
+/* ---------- 15c. Strafstapel-Anzeige ---------- */
+.pending-badge {
+  position: absolute;
+  right: -14px;
+  top: -14px;
+  z-index: 5;
+  min-width: 40px;
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff4757, #c2185b);
+  border: 2px solid #fff;
+  color: #fff;
+  font-weight: 900;
+  font-size: 17px;
+  text-align: center;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .5), 0 0 18px rgba(255, 71, 87, .7);
+  transform: translateZ(60px);
+  pointer-events: none;
+}
+.pending-badge.bump { animation: badgeBump .5s var(--ease-out); }
+@keyframes badgeBump {
+  0% { transform: translateZ(60px) scale(.4); }
+  60% { transform: translateZ(60px) scale(1.35); }
+  100% { transform: translateZ(60px) scale(1); }
+}
+.btn.btn-danger:not(:disabled) {
+  background: linear-gradient(135deg, #ff4757, #c2185b);
+  border-color: transparent;
+  color: #fff;
+}
+
+/* ---------- 15d. Mischen, Austeilen & Werfen ---------- */
+.shuffle-rig {
+  position: fixed;
+  z-index: 380;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  transform-style: preserve-3d;
+}
+.shuffle-rig .rig-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-style: preserve-3d;
+}
+.shuffle-rig .rig-card .card-back { box-shadow: 0 1px 2px rgba(0, 0, 0, .55); }
+.draw-pile.lifted .card { visibility: hidden; }
+.hand .card.undealt { visibility: hidden; pointer-events: none; }
+.discard-stack.undealt { visibility: hidden; }
+.fly-card.thrown { transform-origin: 50% 50%; will-change: transform; }
+.fly-card.thrown .card-face { box-shadow: 0 10px 18px -6px rgba(0, 0, 0, .65); }
+.hand .card.from-deal .card-inner { animation-duration: .45s; }
 
 /* ---------- 16. Responsive ---------- */
 @media (max-width: 760px) {
